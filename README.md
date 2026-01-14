@@ -216,12 +216,6 @@ docker compose down -v --rmi all
 - [Claude Code Documentation](https://code.claude.com/docs)
 - [Docker DevContainers](https://containers.dev/)
 
-## Further Reading
-
-- [SECURITY.md](docs/SECURITY.md) - Detailed security analysis
-- [USAGE.md](docs/USAGE.md) - Advanced usage patterns
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md) - System architecture and trust model
-
 ## Disclaimer
 
 This is an educational project demonstrating secure AI agent deployment. Review security settings for your specific use case

@@ -1,0 +1,8 @@
+patient_id,age,gender,resting_hr,systolic_bp,diastolic_bp,cholesterol,exercise_hr,st_depression,chest_pain_type
+001,45,M,72,120,80,180,145,0.0,asymptomatic
+002,58,F,68,140,90,240,132,1.2,typical_angina
+003,62,M,76,150,95,220,128,2.1,atypical_angina
+004,51,F,70,130,85,195,140,0.5,non_anginal
+005,67,M,82,160,100,260,118,2.8,typical_angina
+006,43,F,65,118,78,175,155,0.0,asymptomatic
+007,55,M,78,145,92,235,125,1.8,atypical_angina

@@ -1,0 +1,40 @@
+# Workspace directory (user projects)
+workspace/*
+!workspace/.gitkeep
+
+# Claude configuration (contains API keys)
+.claude/
+.claude.json
+*.claude.json
+
+# Docker
+.docker/
+
+# IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+audit-logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Environment files
+.env
+.env.local

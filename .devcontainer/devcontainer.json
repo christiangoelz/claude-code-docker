@@ -1,0 +1,35 @@
+{
+  "name": "Claude Code Sandbox",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  
+  "mounts": [
+    "source=${localWorkspaceFolder}/workspace,target=/workspace,type=bind",
+    "source=claude-devcontainer-config,target=/home/claude/.claude,type=volume"
+  ],
+  
+  "workspaceFolder": "/workspace",
+  
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      },
+      "extensions": [
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  },
+  
+  "remoteUser": "claude",
+  
+  "postCreateCommand": "claude --version",
+  
+  "features": {},
+  
+  "runArgs": [
+    "--security-opt=no-new-privileges:true"
+  ]
+}

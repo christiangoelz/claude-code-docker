@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  claude-code:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: claude-code-isolated:latest
+    container_name: claude-code-sandbox
+    
+    # Mount current directory as workspace (read-write)
+    volumes:
+      - ./workspace:/workspace
+      # Persistent Claude config
+      - claude-config:/home/claude/.claude
+      # Optional: mount examples as read-only
+      - ./examples:/examples:ro
+    
+    # Environment variables
+    environment:
+      - CLAUDE_CONFIG_DIR=/home/claude/.claude
+    
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+    
+    # # Resource limits (optional, adjust as needed)
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '2.0'
+    #       memory: 4G
+    #     reservations:
+    #       cpus: '1.0'
+    #       memory: 2G
+    
+    # Keep container running for interactive use
+    stdin_open: true
+    tty: true
+    
+    # Network isolation (optional)
+    # Uncomment to restrict network access
+    # network_mode: "none"
+
+volumes:
+  claude-config:
+    driver: local

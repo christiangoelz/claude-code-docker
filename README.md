@@ -7,7 +7,7 @@
 
 A secure, containerized setup for running [Claude Code](https://claude.ai/code) with complete isolation from your host system. Perfect for AI-assisted development while maintaining strong security boundaries.
 
-## 🎯 Why This Matters
+## Why This Matters
 
 Running AI coding agents with full permissions on your host system poses risks:
 - Accidental access to sensitive files (SSH keys, credentials, personal data)
@@ -15,14 +15,14 @@ Running AI coding agents with full permissions on your host system poses risks:
 - Lack of reproducible development environments
 
 This Docker setup provides:
-- ✅ **Complete file system isolation** - Agent only sees mounted directories
-- ✅ **No host access** - SSH keys, home directory, and system files are protected
-- ✅ **Easy reset** - Destroy and rebuild anytime without affecting your system
-- ✅ **Reproducible environment** - Same setup across different machines
-- ✅ **Resource limits** - Control CPU and memory usage
-- ✅ **Non-root execution** - Runs as unprivileged user inside container
+- **Complete file system isolation** - Agent only sees mounted directories
+- **No host access** - SSH keys, home directory, and system files are protected
+- **Easy reset** - Destroy and rebuild anytime without affecting your system
+- **Reproducible environment** - Same setup across different machines
+- **Resource limits** - Control CPU and memory usage
+- **Non-root execution** - Runs as unprivileged user inside container
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 - Docker Engine 20.10+
@@ -75,7 +75,7 @@ docker run --rm -it \
 claude
 ```
 
-## 📁 Project Structure
+## Project Structure
 ```
 claude-code-docker/
 ├── Dockerfile              # Main container definition
@@ -91,7 +91,7 @@ claude-code-docker/
     └── USAGE.md           # Advanced usage guide
 ```
 
-## 🔒 Security Features
+## Security Features
 
 ### Isolation Boundaries
 
@@ -104,20 +104,17 @@ The container has:
 
 ### What Claude Code Can Access
 
-- ✅ Files in the mounted `/workspace` directory
-- ✅ Installed development tools (git, python, node)
-- ✅ Internet for API calls and package downloads
-- ❌ Your SSH keys
-- ❌ Your credentials stored elsewhere on system
-- ❌ Other projects outside `/workspace`
+- Files in the mounted `/workspace` directory
+- Installed development tools (git, python, node)
+- Internet for API calls and package downloads
 
-### Resource Limits
+### Resource Limits (Optional)
 
 Default limits (configurable in `docker-compose.yml`):
 - CPU: 2 cores max, 1 core reserved
 - Memory: 4GB max, 2GB reserved
 
-## 📖 Usage Examples
+## Usage Examples
 
 ### Basic Project Work
 ```bash
@@ -165,7 +162,7 @@ docker run --rm -it \
   claude-code-isolated
 ```
 
-## 🛠️ Customization
+## Customization
 
 ### Adding Tools
 
@@ -201,7 +198,7 @@ volumes:
   - ./mcp-servers.json:/home/claude/.claude/mcp-servers.json:ro
 ```
 
-## 🧹 Cleanup
+## Cleanup
 ```bash
 # Stop and remove container
 docker compose down
@@ -213,34 +210,18 @@ docker compose down -v --rmi all
 ./scripts/cleanup.sh --full
 ```
 
-## 🤝 Contributing
-
-Contributions welcome! Please:
-1. Fork the repository
-2. Create a feature branch
-3. Submit a pull request
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) file for details.
-
-## 🔗 Related Projects
+## Related Projects
 
 - [Official Claude Code](https://claude.ai/code)
 - [Claude Code Documentation](https://code.claude.com/docs)
 - [Docker DevContainers](https://containers.dev/)
 
-## 📚 Further Reading
+## Further Reading
 
 - [SECURITY.md](docs/SECURITY.md) - Detailed security analysis
 - [USAGE.md](docs/USAGE.md) - Advanced usage patterns
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) - System architecture and trust model
 
-## ⚠️ Disclaimer
+## Disclaimer
 
-This is an educational project demonstrating secure AI agent deployment. Review security settings for your specific use case. Not affiliated with Anthropic.
-
----
-
-**Author**: CJ  
-**Expertise**: Privacy-preserving ML, Confidential Computing, Secure Multi-Party Computation
+This is an educational project demonstrating secure AI agent deployment. Review security settings for your specific use case

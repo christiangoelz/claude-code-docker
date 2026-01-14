@@ -26,7 +26,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-echo "🚀 Starting Claude Code container..."
+echo "Starting Claude Code container..."
 echo "   Workspace: $WORKSPACE"
 
 # Ensure workspace exists
@@ -34,12 +34,12 @@ mkdir -p "$WORKSPACE"
 
 # Check if image exists
 if ! docker image inspect "$IMAGE_NAME" &> /dev/null; then
-    echo "❌ Image not found. Run ./scripts/setup.sh first."
+    echo "Image not found. Run ./scripts/setup.sh first."
     exit 1
 fi
 
 # Run container
-echo "🐳 Launching container..."
+echo "Launching container..."
 if [ "$SKIP_PERMISSIONS" = true ]; then
     CLAUDE_CMD="claude --dangerously-skip-permissions"
 else
@@ -53,4 +53,4 @@ docker run --rm -it \
     "$IMAGE_NAME" \
     $CLAUDE_CMD
 
-echo "👋 Container stopped"
+echo "Container stopped"

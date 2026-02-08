@@ -6,13 +6,14 @@ services:
     image: claude-code-isolated:latest
     container_name: claude-code-sandbox
 
+    # Host network so the container can reach SSH-forwarded ports on localhost
+    network_mode: host
+
     # Mount current directory as workspace (read-write)
     volumes:
       - ${WORKSPACE_PATH:-./workspace}:/workspace
       # Persistent Claude config
       - claude-config:/home/claude/.claude
-      # Optional: mount examples as read-only
-      - ./examples:/examples:ro
 
     # Environment variables from .env file
     env_file:
@@ -25,73 +26,25 @@ services:
     security_opt:
       - no-new-privileges:true
 
-    # Container lifecycle
-    restart: unless-stopped
-
-    # Health check
-    healthcheck:
-      test: ["CMD", "pgrep", "-f", "claude|node|bash"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-
-    # Resource limits (uses values from .env or defaults)
-    deploy:
-      resources:
-        limits:
-          cpus: "${CPU_LIMIT:-2.0}"
-          memory: "${MEMORY_LIMIT:-4G}"
-
     # Keep container running for interactive use
     stdin_open: true
     tty: true
 
-    networks:
-      - claude-net
-
-  # Ollama service for local model inference
-  # Activate with: docker compose --profile local up
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
+  # GPU-enabled variant (use: docker compose --profile gpu up)
+  claude-code-gpu:
+    extends:
+      service: claude-code
+    container_name: claude-code-sandbox-gpu
     profiles:
-      - local
-
-    volumes:
-      - ollama-data:/root/.ollama
-
-    ports:
-      - "11434:11434"
-
-    # GPU support (requires NVIDIA Container Toolkit)
-    # Uncomment the deploy section below to enable GPU passthrough
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: all
-    #           capabilities: [gpu]
-
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
-
-    restart: unless-stopped
-
-    networks:
-      - claude-net
+      - gpu
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
 
 volumes:
   claude-config:
     driver: local
-  ollama-data:
-    driver: local
-
-networks:
-  claude-net:
-    driver: bridge

@@ -3,9 +3,28 @@
 [![Docker](https://img.shields.io/badge/Docker-20.10+-blue.svg)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04-orange.svg)](https://ubuntu.com/)
-[![Security](https://img.shields.io/badge/Security-Isolation%20First-green.svg)](docs/SECURITY.md)
 
-A secure, containerized setup for running [Claude Code](https://claude.ai/code) with complete isolation from your host system. Supports three authentication methods: Anthropic subscription (default), API key, and local models via Ollama.
+Run [Claude Code](https://docs.anthropic.com/en/docs/claude-code) inside a Docker container so it can only touch your project files — not your SSH keys, not your home directory, not your system. Switch between providers (Anthropic, Ollama local, Ollama Cloud, OpenRouter, or anything else) with one command.
+
+---
+
+## Table of Contents
+
+- [Why This Matters](#why-this-matters)
+- [Quick Start (5 minutes)](#quick-start-5-minutes)
+- [Choose Your Provider](#choose-your-provider)
+  - [Anthropic (subscription or API key)](#1-anthropic-subscription-or-api-key)
+  - [Ollama Local](#2-ollama-local)
+  - [Ollama Cloud](#3-ollama-cloud)
+  - [Other Providers (OpenRouter, Together AI, Groq, ...)](#4-other-providers-openrouter-together-ai-groq-)
+- [Provider Switching](#provider-switching)
+- [Configuration Reference](#configuration-reference)
+- [Security](#security)
+- [Tips & Recipes](#tips--recipes)
+- [Cleanup](#cleanup)
+- [Project Structure](#project-structure)
+
+---
 
 ## Why This Matters
 
@@ -15,298 +34,403 @@ Running AI coding agents with full permissions on your host system poses risks:
 - Lack of reproducible development environments
 
 This Docker setup provides:
-- **Complete file system isolation** - Agent only sees mounted directories
-- **No host access** - SSH keys, home directory, and system files are protected
-- **Easy reset** - Destroy and rebuild anytime without affecting your system
-- **Reproducible environment** - Same setup across different machines
-- **Resource limits** - Control CPU and memory usage
-- **Non-root execution** - Runs as unprivileged user inside container
-- **Local model support** - Use Ollama for fully offline AI-assisted development
+- **File system isolation** — agent only sees the mounted workspace directory
+- **No host file access** — SSH keys, home directory, and system files are protected
+- **Easy reset** — destroy and rebuild anytime without affecting your system
+- **Reproducible environment** — same setup across different machines
+- **Non-root execution** — runs as unprivileged user inside container
+- **Provider switching** — switch between Anthropic, Ollama, and any OpenAI-compatible API on the fly
 
-## Quick Start
+---
+
+## Quick Start (5 minutes)
 
 ### Prerequisites
-- Docker Engine 20.10+
-- Docker Compose 2.0+ (optional, for compose setup)
-- Anthropic subscription (Claude Pro/Max), API key, **or** Ollama for local models
 
-### Authentication Methods
+- Docker Engine 20.10+ and Docker Compose 2.0+
+- At least **one** of: Anthropic subscription, Anthropic API key, Ollama, or another provider
 
-| Method | Setup | Best For |
-|---|---|---|
-| **Anthropic Subscription** (default) | Run `claude login` inside container | Claude Pro/Max subscribers, no API key needed |
-| **API Key** | Set `ANTHROPIC_API_KEY` in `.env` | Pay-per-use via Anthropic API |
-| **Local Models (Ollama)** | Run with `--local` flag | Fully offline, privacy-focused development |
+### Step 1: Clone and build
 
-### Method 1: Docker Compose (Recommended)
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/claude-code-docker.git
+git clone https://github.com/christiangoelz/claude-code-docker.git
 cd claude-code-docker
-
-# Set up environment
 ./scripts/setup.sh
+```
 
-# Option A: Use Anthropic subscription (default, no API key needed)
+This creates a `.env` file and builds the Docker image.
+
+### Step 2: Start the container
+
+```bash
 docker compose up -d
-docker compose exec claude-code claude login
-docker compose exec claude-code claude
+```
 
-# Option B: Use API key — edit .env first
+### Step 3: Enter the container
+
+```bash
+docker compose exec claude-code bash
+```
+
+You'll see a welcome screen listing available commands. Now pick a provider below.
+
+---
+
+## Choose Your Provider
+
+### 1. Anthropic (subscription or API key)
+
+**Option A — Subscription (Claude Pro/Max):**
+
+No API key needed. Log in once inside the container:
+
+```bash
+# Inside the container:
+claude login                # Opens a browser link — follow the instructions
+claude                      # Start coding!
+```
+
+Your login persists in a Docker volume, so you only do this once.
+
+**Option B — API key:**
+
+```bash
+# On the host, before starting:
 nano .env
-docker compose up -d
+# Add this line:   ANTHROPIC_API_KEY=sk-ant-your-key-here
+# Save and exit
+
+# Restart the container to pick up the change
+docker compose down && docker compose up -d
 docker compose exec claude-code claude
 ```
 
-### Method 2: Using Scripts
+Or skip `.env` and pass it directly:
 ```bash
-# Setup (builds the image, creates .env)
-./scripts/setup.sh
-
-# Run Claude Code (uses subscription login by default)
-./scripts/run.sh
-
-# Or set API key in .env first for API mode
-nano .env
-./scripts/run.sh
-
-# Run with local models
-./scripts/run.sh --local --model qwen3-coder
-
-# Clean up when done
-./scripts/cleanup.sh
+./scripts/run.sh --provider anthropic --api-key sk-ant-your-key-here
 ```
 
-### Method 3: Manual Docker Run
+---
+
+### 2. Ollama Local
+
+Run models on your own machine. No internet needed once the model is downloaded.
+
+**Step 1:** Install and start [Ollama](https://ollama.com/) on your **host machine** (not inside the container).
+
+**Step 2:** Pull a model:
 ```bash
-# Build image
-docker build -t claude-code-isolated .
-
-# Run container
-docker run --rm -it \
-  -v "$(pwd)/workspace:/workspace" \
-  -v claude-config:/home/claude/.claude \
-  -e ANTHROPIC_API_KEY=your-key-here \
-  claude-code-isolated claude
-```
-
-## Configuration
-
-All settings are managed via a `.env` file. Run `./scripts/setup.sh` to create one from the template, or copy manually:
-
-```bash
-cp .env.example .env
-```
-
-### Key Variables
-
-| Variable | Description | Default |
-|---|---|---|
-| `ANTHROPIC_API_KEY` | Your Anthropic API key | _(required for API mode, not needed for subscription)_ |
-| `ANTHROPIC_MODEL` | Model to use (opus, sonnet, haiku) | `sonnet` |
-| `ANTHROPIC_BASE_URL` | Custom API endpoint | Anthropic API |
-| `WORKSPACE_PATH` | Host path to mount as workspace | `./workspace` |
-| `CPU_LIMIT` | Max CPU cores for container | `2.0` |
-| `MEMORY_LIMIT` | Max memory for container | `4G` |
-| `OLLAMA_MODEL` | Default Ollama model to pull | `qwen3-coder` |
-
-See `.env.example` for the full list with documentation.
-
-## Using Local Models (Ollama)
-
-Run Claude Code with local models for fully offline development.
-
-### Option A: Docker Compose (Ollama in container)
-
-```bash
-# Setup with Ollama (pulls model automatically)
-./scripts/setup.sh --with-ollama
-
-# Configure .env for local mode
-echo 'ANTHROPIC_BASE_URL=http://ollama:11434' >> .env
-echo 'ANTHROPIC_AUTH_TOKEN=ollama' >> .env
-echo 'ANTHROPIC_API_KEY=' >> .env
-
-# Start both services
-docker compose --profile local up -d
-
-# Run Claude Code with a local model
-docker compose exec claude-code claude --model qwen3-coder
-```
-
-### Option B: Script with host Ollama
-
-If Ollama is already running on your host machine:
-
-```bash
-# Ensure Ollama is running and has a model
+# On the host:
 ollama pull qwen3-coder
-
-# Run Claude Code pointing at host Ollama
-./scripts/run.sh --local --model qwen3-coder
 ```
 
-### Recommended Local Models
-
-| Model | Size | Notes |
-|---|---|---|
-| `qwen3-coder` | ~16GB | Strong coding performance |
-| `glm-4.7` | ~10GB | Good general purpose |
-| `gpt-oss:20b` | ~12GB | Balanced size/quality |
-
-Models require 64k+ token context window. Ensure your machine has sufficient RAM (16GB+ recommended, 32GB+ for larger models).
-
-## Project Structure
-```
-claude-code-docker/
-├── Dockerfile              # Main container definition
-├── docker-compose.yml      # Compose orchestration (with Ollama profile)
-├── .env.example            # Configuration template
-├── workspace/              # Your project files (mounted into container)
-├── examples/               # Example projects
-├── scripts/
-│   ├── setup.sh           # Build and setup (--with-ollama)
-│   ├── run.sh             # Run container (--local, --model, --api-key)
-│   └── cleanup.sh         # Cleanup resources
-└── .devcontainer/          # VSCode Dev Container support
-```
-
-## Security Features
-
-### Isolation Boundaries
-
-The container has:
-- **No access** to your `~/.ssh` directory
-- **No access** to your home directory
-- **No access** to system files outside `/workspace`
-- Runs as **non-root user** (UID 1001)
-- Optional **network restrictions** (see docker-compose.yml)
-- **no-new-privileges** security option
-
-### What Claude Code Can Access
-
-- Files in the mounted `/workspace` directory
-- Installed development tools (git, python, node)
-- Internet for API calls and package downloads
-
-### Resource Limits
-
-Configurable in `.env` (defaults applied via docker-compose):
-- CPU: 2 cores max
-- Memory: 4GB max
-
-## Usage Examples
-
-### Basic Project Work
+**Step 3:** Inside the container, switch to Ollama:
 ```bash
-docker compose up -d
+# Inside the container:
+use-ollama                          # Switches to local Ollama
+claude --model qwen3-coder          # Start coding!
+```
+
+Or do it all in one command from the host:
+```bash
+./scripts/run.sh --provider ollama --model qwen3-coder
+```
+
+**Custom port:** Ollama defaults to port `11434`. If yours runs on a different port, set it in `.env`:
+
+```bash
+# In .env:
+OLLAMA_PORT=8080
+```
+
+This is picked up by both `use-ollama` (inside the container) and `./scripts/run.sh --provider ollama` (from the host).
+
+**Remote Ollama via SSH tunnel:**
+
+If Ollama runs on a remote server, forward the port to your host first:
+```bash
+# On the host — keep this running in a separate terminal:
+ssh -L 11434:localhost:11434 your-remote-server
+
+# Then start the container normally:
+./scripts/run.sh --provider ollama --model qwen3-coder
+```
+
+If the remote Ollama uses a non-default port (e.g. `8080`), match it on both sides:
+```bash
+# Forward remote port 8080 to local port 8080:
+ssh -L 8080:localhost:8080 your-remote-server
+```
+
+```bash
+# In .env:
+OLLAMA_PORT=8080
+```
+
+---
+
+### 3. Ollama Cloud
+
+Run models on [Ollama's cloud GPUs](https://ollama.com/cloud) — no local GPU needed.
+
+**Step 1:** Go to **https://ollama.com/settings/keys** and create an API key.
+
+**Step 2 (option A) — Save the key in `.env` (recommended, only do this once):**
+
+```bash
+# On the host:
+nano .env
+# Add this line:   OLLAMA_API_KEY=your-ollama-cloud-key-here
+# Save and exit
+```
+
+Then from the host:
+```bash
+./scripts/run.sh --provider ollama-cloud --model qwen3-coder
+```
+
+Or interactively inside the container:
+```bash
+docker compose exec claude-code bash
+
+# Inside the container:
+use-ollama-cloud              # Picks up OLLAMA_API_KEY from .env automatically
+claude --model qwen3-coder
+```
+
+**Step 2 (option B) — Pass the key directly (no `.env` needed):**
+
+```bash
+# Inside the container:
+use-ollama-cloud your-ollama-cloud-key-here
+claude --model qwen3-coder
+```
+
+Or from the host:
+```bash
+./scripts/run.sh --provider ollama-cloud --auth-token your-ollama-cloud-key-here --model qwen3-coder
+```
+
+---
+
+### 4. Other Providers (OpenRouter, Together AI, Groq, ...)
+
+Any service with an OpenAI-compatible API works. You just need two things: **the base URL** and **your auth token**.
+
+**Inside the container:**
+
+```bash
+# OpenRouter
+use-provider https://openrouter.ai/api/v1 sk-or-your-key OpenRouter
+claude --model anthropic/claude-sonnet-4
+
+# Together AI
+use-provider https://api.together.xyz/v1 your-together-key Together
+claude --model meta-llama/Llama-3-70b
+
+# Groq
+use-provider https://api.groq.com/openai/v1 gsk_your-key Groq
+claude --model llama-3.3-70b-versatile
+```
+
+**From the host (one-liner):**
+
+```bash
+./scripts/run.sh \
+  --base-url https://openrouter.ai/api/v1 \
+  --auth-token sk-or-your-key \
+  --model anthropic/claude-sonnet-4
+```
+
+**Pre-configure in `.env` (always starts with this provider):**
+
+```bash
+# In .env:
+ANTHROPIC_BASE_URL=https://openrouter.ai/api/v1
+ANTHROPIC_AUTH_TOKEN=sk-or-your-key
+```
+
+---
+
+## Provider Switching
+
+You can switch providers at any time inside a running container — no restart needed.
+
+| Command | What it does |
+|---|---|
+| `use-anthropic` | Switch to Anthropic API (restores saved API key, or subscription mode) |
+| `use-ollama` | Switch to local Ollama on host machine |
+| `use-ollama-cloud [KEY]` | Switch to Ollama Cloud — pass key or use `OLLAMA_API_KEY` from `.env` |
+| `use-provider <url> <token> [name]` | Switch to any OpenAI-compatible API |
+| `which-provider` | Show which provider is currently active |
+
+After switching, run `claude` (Anthropic) or `claude --model <name>` (all other providers).
+
+---
+
+## Configuration Reference
+
+All settings go in `.env`. Run `./scripts/setup.sh` to create it, or `cp .env.example .env`.
+
+### Environment Variables
+
+| Variable | What it does | Default |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Anthropic API key | _(not needed for subscription)_ |
+| `ANTHROPIC_MODEL` | Default model (opus, sonnet, haiku) | `sonnet` |
+| `ANTHROPIC_BASE_URL` | Custom API endpoint URL | _(unset = Anthropic)_ |
+| `ANTHROPIC_AUTH_TOKEN` | Auth token for custom endpoint | _(unset)_ |
+| `OLLAMA_API_KEY` | Ollama Cloud API key | _(unset)_ |
+| `OLLAMA_HOST` | Local Ollama hostname | `localhost` |
+| `OLLAMA_PORT` | Local Ollama port | `11434` |
+| `WORKSPACE_PATH` | Host path mounted as `/workspace` | `./workspace` |
+
+### Script Flags (run.sh)
+
+| Flag | What it does |
+|---|---|
+| `--provider anthropic` | Start directly with Anthropic |
+| `--provider ollama` | Start directly with local Ollama |
+| `--provider ollama-cloud` | Start directly with Ollama Cloud |
+| `--base-url URL` | Use any custom API endpoint |
+| `--auth-token TOKEN` | Auth token for `--base-url` or `--provider ollama-cloud` |
+| `--model NAME` | Model to use |
+| `--api-key KEY` | Anthropic API key |
+| `--skip-permissions` | Add `--dangerously-skip-permissions` (safe in container) |
+| `--workspace PATH` | Mount a different directory as `/workspace` |
+| _(no flags)_ | Interactive shell — switch providers inside |
+
+---
+
+## Security
+
+### What is isolated
+
+- Your `~/.ssh`, home directory, and all host files outside `/workspace` are **not accessible**
+- The container runs as a **non-root user** (UID 1001)
+- **no-new-privileges** security option is enabled
+
+### What is shared
+
+- The container uses **`network_mode: host`** so it can reach localhost services (Ollama, SSH tunnels, etc.)
+- This means the container shares the host's network stack
+- Files in the mounted `/workspace` directory are read-write
+- Installed tools: git, python3, node, npm, ripgrep, build-essential
+
+### Restricting network access
+
+To disable all network access (fully air-gapped):
+```yaml
+# In docker-compose.yml, replace "network_mode: host" with:
+network_mode: "none"
+```
+
+Or for default Docker bridge networking (isolated from host localhost, but internet works):
+```yaml
+# Just remove the network_mode line entirely
+```
+
+### Why `--dangerously-skip-permissions` is safe here
+
+```bash
 docker compose exec claude-code claude --dangerously-skip-permissions
 ```
 
-The `--dangerously-skip-permissions` flag is safe here because:
-1. Container is isolated from host system
-2. Only `/workspace` is accessible
-3. Easy to reset if something goes wrong
+This flag lets Claude Code run without asking permission for every file operation. Normally risky, but safe here because:
+1. The container can only see `/workspace` — your host is protected
+2. Easy to reset: `docker compose down -v` wipes everything
 
-### Working with VSCode DevContainers
+---
 
-See `.devcontainer/` directory for VSCode integration:
+## Tips & Recipes
 
-1. Open project in VSCode
-2. Install "Dev Containers" extension
+### Use with VSCode DevContainers
+
+1. Open this project in VSCode
+2. Install the "Dev Containers" extension
 3. Click "Reopen in Container"
-4. Claude Code is pre-installed and ready to use
+4. Claude Code is pre-installed and ready
 
-### Multiple Projects
+### Multiple isolated projects
 
-Each project can have its own isolated container:
+Each project gets its own container and config:
 ```bash
-# Project 1
-cd ~/project1
-docker run --rm -it \
-  -v "$(pwd):/workspace" \
-  -v claude-config-project1:/home/claude/.claude \
-  -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY \
-  claude-code-isolated claude
+# Project A
+docker run --rm -it --network host \
+  -v ~/project-a:/workspace \
+  -v claude-config-a:/home/claude/.claude \
+  claude-code-isolated
 
-# Project 2
-cd ~/project2
-docker run --rm -it \
-  -v "$(pwd):/workspace" \
-  -v claude-config-project2:/home/claude/.claude \
-  -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY \
-  claude-code-isolated claude
+# Project B
+docker run --rm -it --network host \
+  -v ~/project-b:/workspace \
+  -v claude-config-b:/home/claude/.claude \
+  claude-code-isolated
 ```
 
-### Script Options
+### Adding development tools
 
-```bash
-# See all options
-./scripts/run.sh --help
-
-# Run with specific API key
-./scripts/run.sh --api-key sk-ant-xxx
-
-# Run with local model and skip permissions
-./scripts/run.sh --local --model qwen3-coder --skip-permissions
-
-# Custom workspace
-./scripts/run.sh --workspace ~/my-project
-```
-
-## Customization
-
-### Adding Tools
-
-Edit `Dockerfile` to add development tools:
+Edit `Dockerfile`, add your packages, then rebuild:
 ```dockerfile
 RUN apt-get update && apt-get install -y \
-    rust \
-    cargo \
-    postgresql-client \
+    your-package-here \
     && rm -rf /var/lib/apt/lists/*
 ```
 
-Then rebuild:
 ```bash
 docker compose build --no-cache
 ```
 
-### Network Restrictions
+### MCP server configuration
 
-To completely isolate network access:
+Mount your MCP config as read-only:
 ```yaml
-# In docker-compose.yml
-services:
-  claude-code:
-    network_mode: "none"
+# In docker-compose.yml under volumes:
+- ./mcp-servers.json:/home/claude/.claude/mcp-servers.json:ro
 ```
 
-### MCP Server Configuration
-
-Mount your MCP server config:
-```yaml
-volumes:
-  - ./mcp-servers.json:/home/claude/.claude/mcp-servers.json:ro
-```
+---
 
 ## Cleanup
+
 ```bash
-# Stop and remove container
+# Stop the container (keeps image and config volume)
 docker compose down
 
-# Remove images and volumes (complete cleanup)
-docker compose down -v --rmi all
-
-# Or use cleanup script
+# Full cleanup — removes image, config volume, everything
 ./scripts/cleanup.sh --full
+
+# Or manually:
+docker compose down -v --rmi all
 ```
+
+---
+
+## Project Structure
+
+```
+claude-code-docker/
+├── Dockerfile              # Container image definition
+├── entrypoint.sh           # Container startup (welcome screen, drops into bash)
+├── docker-compose.yml      # Compose orchestration
+├── .env.example            # Configuration template — copy to .env
+├── workspace/              # Your project files (mounted into container)
+├── examples/               # Example projects
+├── scripts/
+│   ├── setup.sh            # First-time setup: creates .env, builds image
+│   ├── run.sh              # Run container with flags (--provider, --model, etc.)
+│   ├── provider.sh         # Provider helpers (use-anthropic, use-ollama, use-ollama-cloud, use-provider)
+│   └── cleanup.sh          # Stop containers, optionally remove everything (--full)
+└── .devcontainer/          # VSCode Dev Container support
+```
+
+---
 
 ## Related Projects
 
-- [Official Claude Code](https://claude.ai/code)
-- [Claude Code Documentation](https://code.claude.com/docs)
+- [Claude Code Documentation](https://docs.anthropic.com/en/docs/claude-code)
 - [Ollama](https://ollama.com/)
+- [Ollama Cloud](https://ollama.com/cloud)
 - [Docker DevContainers](https://containers.dev/)
 
 ## Disclaimer

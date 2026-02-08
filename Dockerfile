@@ -3,7 +3,7 @@ FROM ubuntu:24.04
 # Metadata
 LABEL maintainer="christiangoelz"
 LABEL description="Isolated Docker environment for Claude Code"
-LABEL version="1.0"
+LABEL version="2.0"
 
 # Install dependencies
 RUN apt-get update && apt-get install -y \
@@ -21,6 +21,14 @@ RUN apt-get update && apt-get install -y \
 # Create non-root user for security
 RUN useradd -m -s /bin/bash -u 1001 claude
 
+# Add provider-switching helpers and entrypoint
+COPY --chown=claude:claude scripts/provider.sh /home/claude/provider.sh
+COPY --chown=claude:claude entrypoint.sh /home/claude/entrypoint.sh
+RUN chmod +x /home/claude/entrypoint.sh /home/claude/provider.sh
+
+# Source provider helpers in every bash session
+RUN echo '\n# Claude Code provider helpers\nsource /home/claude/provider.sh\n' >> /home/claude/.bashrc
+
 # Switch to non-root user
 USER claude
 WORKDIR /workspace
@@ -37,5 +45,4 @@ RUN mkdir -p /home/claude/.claude
 # Set working directory
 WORKDIR /workspace
 
-# Default command
-CMD ["/bin/bash"]
+ENTRYPOINT ["/home/claude/entrypoint.sh"]

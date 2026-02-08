@@ -18,6 +18,7 @@ IMAGE_NAME="claude-code-isolated"
 
 # Parse arguments
 SKIP_PERMISSIONS=false
+GPU_ENABLED=false
 PROVIDER=""
 MODEL=""
 API_KEY="${ANTHROPIC_API_KEY:-}"
@@ -30,6 +31,7 @@ usage() {
     echo "Run Claude Code in an isolated Docker container."
     echo ""
     echo "Options:"
+    echo "  --gpu                 Enable NVIDIA GPU support (requires nvidia-container-toolkit)"
     echo "  --skip-permissions    Run with --dangerously-skip-permissions (safe in container)"
     echo "  --workspace PATH      Path to workspace directory (default: ./workspace)"
     echo "  --provider PROVIDER   Start with provider: anthropic, ollama, or ollama-cloud (default: interactive)"
@@ -57,6 +59,10 @@ usage() {
 
 while [[ $# -gt 0 ]]; do
     case $1 in
+        --gpu)
+            GPU_ENABLED=true
+            shift
+            ;;
         --skip-permissions)
             SKIP_PERMISSIONS=true
             shift
@@ -172,8 +178,15 @@ if [ -n "$PROVIDER" ]; then
     [ -n "$MODEL" ] && CLAUDE_CMD="$CLAUDE_CMD --model $MODEL"
 fi
 
+# Build GPU flags
+GPU_FLAGS=""
+if [ "$GPU_ENABLED" = true ]; then
+    GPU_FLAGS="--gpus all"
+fi
+
 # Display startup info
 echo "Starting Claude Code container..."
+[ "$GPU_ENABLED" = true ] && echo "  GPU:       enabled"
 echo "  Workspace: $WORKSPACE"
 if [ -n "$BASE_URL" ]; then
     echo "  Provider:  $BASE_URL"
@@ -192,6 +205,7 @@ if [ -n "$CLAUDE_CMD" ]; then
         -v "$CONFIG_VOLUME:/home/claude/.claude" \
         --network host \
         --name claude-code-sandbox \
+        $GPU_FLAGS \
         $ENV_FLAGS \
         "$IMAGE_NAME" \
         $CLAUDE_CMD
@@ -201,6 +215,7 @@ else
         -v "$CONFIG_VOLUME:/home/claude/.claude" \
         --network host \
         --name claude-code-sandbox \
+        $GPU_FLAGS \
         $ENV_FLAGS \
         "$IMAGE_NAME"
 fi

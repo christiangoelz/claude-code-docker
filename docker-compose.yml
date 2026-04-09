@@ -8,7 +8,7 @@ services:
 
     # Host network so the container can reach SSH-forwarded ports on localhost
     network_mode: host
-
+    user: "1000:1000"
     # Mount current directory as workspace (read-write)
     volumes:
       - ${WORKSPACE_PATH:-./workspace}:/workspace

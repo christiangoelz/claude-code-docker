@@ -13,7 +13,7 @@ services:
     volumes:
       - ${WORKSPACE_PATH:-./workspace}:/workspace
       # Persistent Claude config
-      - claude-config:/home/claude/.claude
+      - ./data/claude:/home/claude/.claude
 
     # Environment variables from .env file
     env_file:

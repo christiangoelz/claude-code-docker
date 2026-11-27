@@ -13,7 +13,7 @@ fi
 
 # Default values
 WORKSPACE="${WORKSPACE_PATH:-$(pwd)/workspace}"
-CONFIG_VOLUME="claude-config"
+CONFIG_VOLUME="$HOME/claude-code-docker/data/claude"
 IMAGE_NAME="claude-code-isolated"
 
 # Parse arguments
@@ -113,7 +113,7 @@ if ! docker image inspect "$IMAGE_NAME" &> /dev/null; then
 fi
 
 # Build environment flags — always pass both API key and host access
-ENV_FLAGS=""
+ENV_FLAGS="-e CLAUDE_CONFIG_DIR=/home/claude/.claude"
 
 # Pass API key if available (provider.sh saves it for switching)
 [ -n "$API_KEY" ] && ENV_FLAGS="$ENV_FLAGS -e ANTHROPIC_API_KEY=$API_KEY"
